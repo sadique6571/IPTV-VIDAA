@@ -3,10 +3,10 @@
 
   const $ = (selector) => document.querySelector(selector);
   const video = $('#video');
-  const state = { channels: [], filtered: [], category: 'All', query: '', current: -1, favorites: new Set(), hudTimer: 0 };
-  const categories = ['All', 'Favorites', 'General', 'News', 'Sports', 'Kids', 'Islamic'];
+  const state = { channels: [], filtered: [], category: 'All', query: '', current: -1, favorites: new Set(), hudTimer: 0, view: 'Live TV', builtinText: '' };
   const favoriteKey = 'iptv-vidaa-favorites-v1';
   const recentKey = 'iptv-vidaa-last-channel-v1';
+  const playlistKey = 'iptv-vidaa-custom-playlist-v1';
 
   const parseAttributes = (line) => {
     const result = {};
@@ -30,18 +30,38 @@
           group: attrs['group-title'] || 'General',
           id: attrs['tvg-id'] || ''
         };
+      } else if (pending && line.startsWith('#EXTVLCOPT:sub-file=')) {
+        const subtitle = line.slice('#EXTVLCOPT:sub-file='.length);
+        pending.subtitle = subtitle;
+        pending.subtitleLanguage = 'en';
+        pending.subtitleLabel = 'External subtitle';
       } else if (pending && !line.startsWith('#')) {
-        channels.push({ ...pending, url: line });
+        channels.push(Object.assign({}, pending, { url: line }));
         pending = null;
       }
     }
     return channels;
   }
 
+  function readFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(reader.error || new Error('File read failed'));
+      reader.readAsText(file);
+    });
+  }
+
   function safeText(value) { return String(value || '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])); }
   function initials(name) { return name.split(/\s+/).slice(0, 2).map((part) => part[0] || '').join('').toUpperCase(); }
 
+  function isVod(channel) { return /\b(movie|movies|film|films|series|vod|shorts?)\b/i.test(channel.group); }
+  function viewChannels() { return state.channels.filter((channel) => state.view === 'Movies & Series' ? isVod(channel) : !isVod(channel)); }
+  function categoryNames() { return ['All', 'Favorites', ...new Set(viewChannels().map((channel) => channel.group).filter(Boolean))]; }
+
   function updateCategoryTabs() {
+    const categories = categoryNames();
+    if (!categories.includes(state.category)) state.category = 'All';
     const container = $('#categories');
     container.innerHTML = categories.map((category) => `<button class="category-tab focusable" type="button" data-category="${safeText(category)}" aria-pressed="${state.category === category}">${safeText(category)}</button>`).join('');
     container.querySelectorAll('.category-tab').forEach((button) => button.addEventListener('click', () => {
@@ -54,7 +74,7 @@
 
   function filteredChannels() {
     const query = state.query.trim().toLowerCase();
-    return state.channels.filter((channel) => {
+    return viewChannels().filter((channel) => {
       const matchCategory = state.category === 'All' || (state.category === 'Favorites' ? state.favorites.has(channel.id || channel.url) : channel.group.toLowerCase() === state.category.toLowerCase());
       const matchQuery = !query || channel.name.toLowerCase().includes(query) || channel.group.toLowerCase().includes(query);
       return matchCategory && matchQuery;
@@ -117,8 +137,18 @@
     state.hudTimer = window.setTimeout(() => $('#player-stage').classList.remove('hud-visible'), 5000);
     video.pause();
     video.removeAttribute('src');
+    video.querySelectorAll('track').forEach((track) => track.remove());
     video.load();
     video.src = channel.url;
+    if (channel.subtitle) {
+      const track = document.createElement('track');
+      track.kind = 'subtitles';
+      track.label = channel.subtitleLabel || 'Subtitle';
+      track.srclang = channel.subtitleLanguage || 'en';
+      track.src = channel.subtitle;
+      track.default = true;
+      video.appendChild(track);
+    }
     renderChannels();
     try { await video.play(); setMessage(''); }
     catch (error) { setMessage(error && error.message ? `Could not start this stream: ${error.message}` : 'Could not start this stream. Check the channel source or TV network.', true); }
@@ -140,9 +170,12 @@
   }
 
   function changeChannel(step) {
-    if (!state.channels.length) return;
-    let next = state.current < 0 ? 0 : (state.current + step + state.channels.length) % state.channels.length;
-    playChannel(state.channels[next]);
+    const list = viewChannels();
+    if (!list.length) return;
+    const currentUrl = state.current >= 0 && state.channels[state.current] ? state.channels[state.current].url : '';
+    const current = list.findIndex((channel) => channel.url === currentUrl);
+    const next = current < 0 ? 0 : (current + step + list.length) % list.length;
+    playChannel(list[next]);
   }
 
   function togglePlay() {
@@ -187,15 +220,24 @@
     }
 
     if (code === 8 || code === 27 || event.key === 'Escape' || event.key === 'Backspace') {
-      if ($('#player-stage').classList.contains('hud-visible')) { $('#player-stage').classList.remove('hud-visible'); $('#channel-grid').querySelector('.channel-card')?.focus(); }
-      else if (document.fullscreenElement) document.exitFullscreen?.();
+      if ($('#player-stage').classList.contains('hud-visible')) {
+        $('#player-stage').classList.remove('hud-visible');
+        const firstCard = $('#channel-grid').querySelector('.channel-card');
+        if (firstCard) firstCard.focus();
+      }
+      else if (document.fullscreenElement || document.webkitFullscreenElement) {
+        if (document.exitFullscreen) document.exitFullscreen(); else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+      else if (!$('#playlist-panel').hidden) { $('#playlist-panel').hidden = true; $('#sources').focus(); }
       else if (document.activeElement === $('#search')) { $('#search').value = ''; $('#search').blur(); state.query = ''; renderChannels(); }
       else if (window.close) window.close();
       event.preventDefault();
       return;
     }
-    if (code === 38 || event.key === 'ArrowUp') { event.preventDefault(); if (document.activeElement === $('#player-stage') || document.activeElement.closest?.('#player-stage')) changeChannel(-1); else moveFocus('up'); return; }
-    if (code === 40 || event.key === 'ArrowDown') { event.preventDefault(); if (document.activeElement === $('#player-stage') || document.activeElement.closest?.('#player-stage')) changeChannel(1); else moveFocus('down'); return; }
+    const active = document.activeElement;
+    const inPlayer = active === $('#player-stage') || (active && active.closest && active.closest('#player-stage'));
+    if (code === 38 || event.key === 'ArrowUp') { event.preventDefault(); if (inPlayer) changeChannel(-1); else moveFocus('up'); return; }
+    if (code === 40 || event.key === 'ArrowDown') { event.preventDefault(); if (inPlayer) changeChannel(1); else moveFocus('down'); return; }
     if (code === 37 || event.key === 'ArrowLeft') { event.preventDefault(); moveFocus('left'); return; }
     if (code === 39 || event.key === 'ArrowRight') { event.preventDefault(); moveFocus('right'); return; }
     if (code === 13 || event.key === 'Enter') {
@@ -212,15 +254,75 @@
   function wireControls() {
     document.addEventListener('keydown', handleRemote, true);
     $('#search').addEventListener('input', (event) => { state.query = event.target.value; renderChannels(); });
+    const setView = (view) => {
+      state.view = view;
+      state.category = 'All';
+      $('#live-tab').setAttribute('aria-pressed', String(view === 'Live TV'));
+      $('#vod-tab').setAttribute('aria-pressed', String(view === 'Movies & Series'));
+      $('#category-title').textContent = view === 'Live TV' ? 'All Channels' : 'Movies & Series';
+      updateCategoryTabs();
+      renderChannels();
+    };
+    $('#live-tab').addEventListener('click', () => setView('Live TV'));
+    $('#vod-tab').addEventListener('click', () => setView('Movies & Series'));
+    $('#sources').addEventListener('click', () => {
+      const panel = $('#playlist-panel');
+      panel.hidden = !panel.hidden;
+      if (!panel.hidden) $('#playlist-url').focus();
+    });
+    const usePlaylist = (text, source) => {
+      const list = parseM3u(text);
+      if (!list.length) { $('#playlist-status').textContent = 'No playable channels were found in this M3U.'; return false; }
+      state.channels = list;
+      state.category = 'All';
+      state.query = '';
+      $('#search').value = '';
+      if (state.current >= 0) stopPlayback();
+      try { localStorage.setItem(playlistKey, text); } catch (_) { /* Device storage can be disabled. */ }
+      $('#playlist-status').textContent = `${list.length} entries loaded from ${source}.`;
+      updateCategoryTabs();
+      renderChannels();
+      if (!viewChannels().length && list.some(isVod)) setView('Movies & Series');
+      return true;
+    };
+    $('#load-url').addEventListener('click', async () => {
+      const url = $('#playlist-url').value.trim();
+      if (!/^https?:\/\//i.test(url)) { $('#playlist-status').textContent = 'Enter an HTTP or HTTPS M3U URL.'; return; }
+      $('#playlist-status').textContent = 'Loading playlist…';
+      try {
+        const response = await fetch(url, { cache: 'no-store' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        usePlaylist(await response.text(), 'playlist URL');
+      } catch (error) {
+        $('#playlist-status').textContent = `Could not load playlist. The host may block browser access (CORS), or the URL may be unavailable. ${error.message}`;
+      }
+    });
+    $('#playlist-file').addEventListener('change', async (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try { usePlaylist(await readFile(file), file.name); }
+      catch (error) { $('#playlist-status').textContent = `Could not read ${file.name}: ${error.message}`; }
+      event.target.value = '';
+    });
+    $('#restore-list').addEventListener('click', () => usePlaylist(state.builtinText, 'built-in playlist'));
     $('#refresh').addEventListener('click', () => location.reload());
     $('#exit').addEventListener('click', () => window.close());
     $('#play-pause').addEventListener('click', togglePlay);
+    $('#captions').addEventListener('click', () => {
+      const tracks = [...video.textTracks];
+      if (!tracks.length) { setMessage('This source has no external subtitle track.'); return; }
+      const enabled = tracks.some((track) => track.mode === 'showing');
+      tracks.forEach((track) => { track.mode = enabled ? 'disabled' : 'showing'; });
+      $('#captions').setAttribute('aria-pressed', String(!enabled));
+    });
     $('#stop').addEventListener('click', stopPlayback);
     $('#mute').addEventListener('click', () => { video.muted = !video.muted; $('#mute').textContent = video.muted ? '◖×' : '◖))'; });
     $('#volume').addEventListener('input', (event) => { video.volume = Number(event.target.value); video.muted = video.volume === 0; });
     $('#fullscreen').addEventListener('click', () => {
       const stage = $('#player-stage');
-      if (document.fullscreenElement) document.exitFullscreen?.(); else stage.requestFullscreen?.();
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        if (document.exitFullscreen) document.exitFullscreen(); else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } else if (stage.requestFullscreen) stage.requestFullscreen(); else if (stage.webkitRequestFullscreen) stage.webkitRequestFullscreen();
     });
     video.addEventListener('play', () => { $('#play-pause').textContent = 'Ⅱ'; $('#player-error').hidden = true; });
     video.addEventListener('pause', () => { $('#play-pause').textContent = '▶'; });
@@ -242,7 +344,8 @@
     try {
       const response = await fetch('channels.m3u', { cache: 'no-store' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      state.channels = parseM3u(await response.text());
+      state.builtinText = await response.text();
+      state.channels = parseM3u(state.builtinText);
       if (!state.channels.length) throw new Error('The channel list is empty.');
     } catch (error) {
       $('#category-title').textContent = 'Channel list unavailable';
@@ -250,6 +353,10 @@
       return;
     }
     try { state.favorites = new Set(JSON.parse(localStorage.getItem(favoriteKey) || '[]')); } catch (_) { state.favorites = new Set(); }
+    try {
+      const saved = localStorage.getItem(playlistKey);
+      if (saved) { const custom = parseM3u(saved); if (custom.length) state.channels = custom; }
+    } catch (_) { /* Fall back to the bundled list. */ }
     wireControls();
     updateCategoryTabs();
     renderChannels();
@@ -258,7 +365,8 @@
       const previous = state.channels.find((channel) => channel.id === last || channel.url === last);
       if (previous) { $('#now-title').textContent = previous.name; $('#sidebar-title').textContent = previous.name; }
     }
-    document.querySelector('.category-tab')?.focus();
+    const firstCategory = document.querySelector('.category-tab');
+    if (firstCategory) firstCategory.focus();
     if (video.canPlayType('application/vnd.apple.mpegurl')) setMessage('Select a channel to start watching');
     else setMessage('Choose a stream compatible with this TV. HLS support varies by VIDAA version.');
   }
