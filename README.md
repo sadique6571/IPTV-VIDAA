@@ -10,6 +10,7 @@ A hosted HTML/CSS/JavaScript port of IPTV's live TV interface for VIDAA. The cur
 - HTML5 playback controls for play/pause, seek on finite-duration VOD, playback speed, mute, volume, fullscreen and external subtitle tracks provided by the playlist.
 - Channel search, group filters, logos, favorites and last-channel memory.
 - Local VOD resume position and a Continue Watching filter, when browser storage is available.
+- A footer capability readout reports the detected browser engine, HLS declaration and Media Source Extensions availability to help identify model-specific playback limits.
 - Import an M3U URL or select an M3U file from USB if the TV's file picker exposes the USB drive. A URL must allow browser access (CORS).
 - English interface with the Android app's cyan, indigo and purple styling.
 
