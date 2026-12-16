@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="color-scheme" content="dark">
   <title>IPTV for VIDAA</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta name="iptv-build" content="2">
+  <link rel="stylesheet" href="styles.css?build=2">
 </head>
 <body>
   <main id="app" aria-label="IPTV">
@@ -75,8 +76,9 @@
       <div id="channel-grid" class="channel-grid" role="list"></div>
       <div id="empty-state" class="empty-state" hidden>No channels match your search.</div>
     </section>
-    <footer class="footer"><span>IPTV · VIDAA TV</span><span id="compatibility">Checking VIDAA browser capabilities…</span><span>Navigate with the directional keys and OK</span></footer>
+    <footer class="footer"><span>IPTV · VIDAA TV · 0.1.1 Preview</span><span id="compatibility">Checking VIDAA browser capabilities…</span><button id="check-update" class="action-button focusable" type="button">Check for updates</button><span id="update-status" role="status"></span></footer>
   </main>
-  <script src="app.js" defer></script>
+  <script src="app.js?build=2" defer></script>
+  <script src="update.js?build=2" defer></script>
 </body>
 </html>

@@ -30,12 +30,18 @@ This is a hosted web app, not an Android APK. The official VIDAA guide documents
 
 To test from a TV, host this repository over HTTPS, open the TV browser, enter `hisense://debug`, and register the hosted app URL. The debug flow and supported media features vary by model/firmware. Check the VIDAA model and version before relying on a stream format or file picker feature.
 
+## Automatic app updates
+
+Register the stable hosted app URL once. The app checks `version.json` on launch and every 30 minutes and applies a newer build when playback and editing have ended. Use **Check for updates** in the footer to check immediately. Favorites, playlists and watch progress are stored on the same origin and remain intact on refresh.
+
+The host must serve the current release files together at that same URL. A downloaded ZIP served locally will not receive new files unless its server is updated. For each new release, increase the build number in `version.json` and the HTML meta tag, update the version label and asset query strings, then publish the complete folder (manifest last if copying files individually). No TV reinstall is needed for updates at the same hosted URL.
+
 ## Media support
 
 Playback uses the VIDAA TV's HTML5 media engine. HLS, codec, subtitle and fullscreen support depend on the TV model and firmware. The app uses direct playlist URLs and does not add credentials, evade access controls, or bypass DRM. Use only playlists and streams you are authorized to access.
 
 ## Android feature parity still in progress
 
-The current branch is a baseline port, not a full feature match. The Android MovieBox catalogue/resolver and its signed temporary source flow, live HLS recording and scheduling, downloads/export, Xtream account login, automatic signed feed refresh, cloud sync, Android update installer, data usage dashboard, diagnostics, channel reordering and detailed settings are not yet implemented here. Some require a trusted server component or APIs that VIDAA's browser may not expose. They need VIDAA-specific designs and verification before this can be called complete.
+The current branch is a baseline port, not a full feature match. The Android MovieBox catalogue/resolver and its signed temporary source flow, live HLS recording and scheduling, downloads/export, Xtream account login, automatic signed feed refresh, cloud sync, Android-specific APK installer, data usage dashboard, diagnostics, channel reordering and detailed settings are not yet implemented here. Some require a trusted server component or APIs that VIDAA's browser may not expose. They need VIDAA-specific designs and verification before this can be called complete.
 
 Playback speed, VOD seeking and resume work only if that TV's HTML5 media engine supports them for the selected source. Audio track selection and per-resolution switching are not exposed consistently by VIDAA browsers. No claim of support across every VIDAA generation is possible without a compatibility matrix and real-device checks; browser and codec capabilities differ by model and firmware.
