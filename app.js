@@ -422,6 +422,11 @@
   }
 
   async function start() {
+    const agent = navigator.userAgent || '';
+    const engineMatch = agent.match(/(?:Chrome|Chromium)\/(\d+)/i);
+    const engine = engineMatch ? `Chromium ${engineMatch[1]}` : (/Opera|Presto/i.test(agent) ? 'Opera/Presto engine' : 'unidentified web engine');
+    const supportsHls = !!(video.canPlayType('application/vnd.apple.mpegurl') || video.canPlayType('application/x-mpegURL'));
+    $('#compatibility').textContent = `${engine} · HLS ${supportsHls ? 'reported' : 'not reported'} · MSE ${window.MediaSource ? 'available' : 'unavailable'}`;
     try {
       const response = await fetch('channels.m3u', { cache: 'no-store' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
