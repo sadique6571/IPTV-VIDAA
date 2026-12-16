@@ -1,0 +1,41 @@
+name: Publish VIDAA preview
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package web app
+        run: |
+          set -eu
+          mkdir -p dist
+          zip -9 dist/IPTV-VIDAA-v0.1.0-preview.zip index.html styles.css app.js channels.m3u README.md
+          sha256sum dist/IPTV-VIDAA-v0.1.0-preview.zip > dist/IPTV-VIDAA-v0.1.0-preview.zip.sha256
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          if gh release view v0.1.0-preview >/dev/null 2>&1; then
+            echo "Preview release already exists."
+            exit 0
+          fi
+          cat > /tmp/vidaa-release-notes.md <<'EOF'
+          First VIDAA web app preview.
+
+          Includes bundled live TV, M3U playlist import, VOD playback, remote navigation, favorites, subtitles, seeking and local resume.
+
+          Extract and host the ZIP contents over HTTP/HTTPS. This is a hosted web app, not a USB-installable APK. Real VIDAA hardware, including older versions, has not been verified. Android MovieBox, recording, downloads, Xtream login, signed feed refresh and sync are not yet ported.
+          EOF
+          gh release create v0.1.0-preview dist/IPTV-VIDAA-v0.1.0-preview.zip dist/IPTV-VIDAA-v0.1.0-preview.zip.sha256 --target "$RELEASE_SHA" --title "IPTV VIDAA v0.1.0 Preview" --prerelease --notes-file /tmp/vidaa-release-notes.md
