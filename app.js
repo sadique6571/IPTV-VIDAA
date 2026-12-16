@@ -3,10 +3,11 @@
 
   const $ = (selector) => document.querySelector(selector);
   const video = $('#video');
-  const state = { channels: [], filtered: [], category: 'All', query: '', current: -1, favorites: new Set(), hudTimer: 0, view: 'Live TV', builtinText: '' };
+  const state = { channels: [], filtered: [], category: 'All', query: '', current: -1, favorites: new Set(), hudTimer: 0, view: 'Live TV', builtinText: '', lastProgressSave: 0, seeking: false };
   const favoriteKey = 'iptv-vidaa-favorites-v1';
   const recentKey = 'iptv-vidaa-last-channel-v1';
   const playlistKey = 'iptv-vidaa-custom-playlist-v1';
+  const progressKey = 'iptv-vidaa-watch-progress-v1';
 
   const parseAttributes = (line) => {
     const result = {};
@@ -28,7 +29,8 @@
           name: comma >= 0 ? line.slice(comma + 1).trim() : (attrs['tvg-name'] || 'Channel'),
           logo: attrs['tvg-logo'] || '',
           group: attrs['group-title'] || 'General',
-          id: attrs['tvg-id'] || ''
+          id: attrs['tvg-id'] || '',
+          description: attrs['tvg-description'] || attrs.description || ''
         };
       } else if (pending && line.startsWith('#EXTVLCOPT:sub-file=')) {
         const subtitle = line.slice('#EXTVLCOPT:sub-file='.length);
@@ -57,7 +59,13 @@
 
   function isVod(channel) { return /\b(movie|movies|film|films|series|vod|shorts?)\b/i.test(channel.group); }
   function viewChannels() { return state.channels.filter((channel) => state.view === 'Movies & Series' ? isVod(channel) : !isVod(channel)); }
-  function categoryNames() { return ['All', 'Favorites', ...new Set(viewChannels().map((channel) => channel.group).filter(Boolean))]; }
+  function hasProgress(channel) {
+    try {
+      const item = JSON.parse(localStorage.getItem(progressKey) || '{}')[channel.id || channel.url];
+      return !!(item && item.position > 10 && item.duration > item.position + 15);
+    } catch (_) { return false; }
+  }
+  function categoryNames() { return ['All', 'Favorites', ...(state.view === 'Movies & Series' ? ['Continue Watching'] : []), ...new Set(viewChannels().map((channel) => channel.group).filter(Boolean))]; }
 
   function updateCategoryTabs() {
     const categories = categoryNames();
@@ -75,7 +83,7 @@
   function filteredChannels() {
     const query = state.query.trim().toLowerCase();
     return viewChannels().filter((channel) => {
-      const matchCategory = state.category === 'All' || (state.category === 'Favorites' ? state.favorites.has(channel.id || channel.url) : channel.group.toLowerCase() === state.category.toLowerCase());
+      const matchCategory = state.category === 'All' || (state.category === 'Favorites' ? state.favorites.has(channel.id || channel.url) : state.category === 'Continue Watching' ? hasProgress(channel) : channel.group.toLowerCase() === state.category.toLowerCase());
       const matchQuery = !query || channel.name.toLowerCase().includes(query) || channel.group.toLowerCase().includes(query);
       return matchCategory && matchQuery;
     });
@@ -89,10 +97,11 @@
     grid.innerHTML = state.filtered.map((channel, index) => {
       const key = channel.id || channel.url;
       const favorite = state.favorites.has(key);
+      const resumeLabel = isVod(channel) && hasProgress(channel) ? '<small class="resume-tag">CONTINUE</small>' : '';
       const logo = channel.logo ? `<span class="logo-fallback">${safeText(initials(channel.name))}</span><img loading="lazy" src="${safeText(channel.logo)}" alt="" onerror="this.remove()">` : `<span class="logo-fallback">${safeText(initials(channel.name))}</span>`;
       const selected = state.channels[state.current] === channel;
       return `<article class="channel-card focusable" role="listitem" tabindex="0" data-index="${index}" aria-current="${selected}">
-        <span class="channel-logo">${logo}</span><span class="channel-name">${safeText(channel.name)}<small class="channel-group">${safeText(channel.group)}</small></span>
+        <span class="channel-logo">${logo}</span><span class="channel-name">${safeText(channel.name)}${resumeLabel}<small class="channel-group">${safeText(channel.group)}</small></span>
         <button class="favorite focusable" type="button" aria-label="${favorite ? 'Remove from' : 'Add to'} favorites: ${safeText(channel.name)}" aria-pressed="${favorite}" data-favorite="${safeText(key)}">♥</button>
       </article>`;
     }).join('');
@@ -140,6 +149,23 @@
     video.querySelectorAll('track').forEach((track) => track.remove());
     video.load();
     video.src = channel.url;
+    $('#timeline').value = '0';
+    $('#timeline').disabled = true;
+    $('#elapsed').textContent = isVod(channel) ? '00:00' : 'LIVE';
+    $('#remaining').textContent = '--:--';
+    video.playbackRate = Number($('#speed').value) || 1;
+    if (isVod(channel)) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(progressKey) || '{}');
+        const progress = saved[channel.id || channel.url];
+        if (progress && progress.position > 10 && progress.duration > progress.position + 15) {
+          video.addEventListener('loadedmetadata', function restorePosition() {
+            video.removeEventListener('loadedmetadata', restorePosition);
+            video.currentTime = progress.position;
+          });
+        }
+      } catch (_) { /* Resume is optional. */ }
+    }
     if (channel.subtitle) {
       const track = document.createElement('track');
       track.kind = 'subtitles';
@@ -161,6 +187,10 @@
     video.removeAttribute('src');
     video.load();
     state.current = -1;
+    $('#timeline').value = '0';
+    $('#timeline').disabled = true;
+    $('#elapsed').textContent = 'LIVE';
+    $('#remaining').textContent = '--:--';
     $('#now-title').textContent = 'Select a channel';
     $('#sidebar-title').textContent = 'Pick a channel';
     $('#hud-channel').textContent = 'LIVE TV';
@@ -181,6 +211,40 @@
   function togglePlay() {
     if (!video.src) return;
     if (video.paused) video.play().catch((error) => setMessage(error.message || 'Playback could not resume.', true)); else video.pause();
+  }
+
+  function formatTime(seconds) {
+    if (!isFinite(seconds) || seconds < 0) return '--:--';
+    const value = Math.floor(seconds);
+    const hours = Math.floor(value / 3600);
+    const minutes = Math.floor((value % 3600) / 60);
+    const rest = value % 60;
+    const pad = (number) => number < 10 ? `0${number}` : String(number);
+    return hours ? `${hours}:${pad(minutes)}:${pad(rest)}` : `${minutes}:${pad(rest)}`;
+  }
+
+  function updateTimeline(saveProgress) {
+    const channel = state.channels[state.current];
+    const timeline = $('#timeline');
+    const duration = video.duration;
+    if (!channel || !isVod(channel) || !isFinite(duration) || duration <= 0) {
+      timeline.disabled = true;
+      $('#elapsed').textContent = channel && !isVod(channel) ? 'LIVE' : '00:00';
+      $('#remaining').textContent = '--:--';
+      return;
+    }
+    timeline.disabled = false;
+    if (!state.seeking) timeline.value = String(Math.round((video.currentTime / duration) * 1000));
+    $('#elapsed').textContent = formatTime(video.currentTime);
+    $('#remaining').textContent = formatTime(duration);
+    if (saveProgress && Date.now() - state.lastProgressSave > 15000 && video.currentTime > 0) {
+      state.lastProgressSave = Date.now();
+      try {
+        const saved = JSON.parse(localStorage.getItem(progressKey) || '{}');
+        saved[channel.id || channel.url] = { position: video.currentTime, duration, title: channel.name, updated: Date.now() };
+        localStorage.setItem(progressKey, JSON.stringify(saved));
+      } catch (_) { /* Storage may be full or disabled. */ }
+    }
   }
 
   function moveFocus(direction) {
@@ -210,6 +274,9 @@
     const code = event.keyCode || event.which;
     const key = event.key || '';
     const target = event.target;
+    const rangeEntry = target instanceof HTMLInputElement && target.type === 'range';
+    const selectEntry = target instanceof HTMLSelectElement;
+    if ((rangeEntry || selectEntry) && [37, 38, 39, 40].includes(code)) return;
     const textEntry = target instanceof HTMLInputElement && target.type !== 'range';
     if (textEntry) {
       if (code === 27 || key === 'Escape' || ((code === 8 || key === 'Backspace') && !target.value)) {
@@ -309,6 +376,9 @@
     $('#refresh').addEventListener('click', () => location.reload());
     $('#exit').addEventListener('click', () => window.close());
     $('#play-pause').addEventListener('click', togglePlay);
+    $('#speed').addEventListener('change', (event) => { video.playbackRate = Number(event.target.value) || 1; });
+    $('#timeline').addEventListener('input', () => { state.seeking = true; const duration = video.duration; if (isFinite(duration)) { const position = Number($('#timeline').value) / 1000 * duration; $('#elapsed').textContent = formatTime(position); } });
+    $('#timeline').addEventListener('change', () => { const duration = video.duration; if (isFinite(duration)) video.currentTime = Number($('#timeline').value) / 1000 * duration; state.seeking = false; updateTimeline(false); });
     $('#captions').addEventListener('click', () => {
       const tracks = [...video.textTracks];
       if (!tracks.length) { setMessage('This source has no external subtitle track.'); return; }
@@ -327,6 +397,16 @@
     });
     video.addEventListener('play', () => { $('#play-pause').textContent = 'Ⅱ'; $('#player-error').hidden = true; });
     video.addEventListener('pause', () => { $('#play-pause').textContent = '▶'; });
+    video.addEventListener('loadedmetadata', () => updateTimeline(false));
+    video.addEventListener('timeupdate', () => updateTimeline(true));
+    video.addEventListener('ended', () => {
+      const channel = state.channels[state.current];
+      if (channel && isVod(channel)) {
+        try { const saved = JSON.parse(localStorage.getItem(progressKey) || '{}'); delete saved[channel.id || channel.url]; localStorage.setItem(progressKey, JSON.stringify(saved)); } catch (_) { /* Optional. */ }
+        renderChannels();
+      }
+    });
+    window.addEventListener('beforeunload', () => updateTimeline(true));
     video.addEventListener('error', () => {
       const error = video.error;
       const detail = error && error.code ? `Media error ${error.code}` : 'This TV could not decode the stream.';
