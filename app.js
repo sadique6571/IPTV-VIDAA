@@ -208,10 +208,11 @@
 
   function handleRemote(event) {
     const code = event.keyCode || event.which;
+    const key = event.key || '';
     const target = event.target;
     const textEntry = target instanceof HTMLInputElement && target.type !== 'range';
     if (textEntry) {
-      if (code === 27 || event.key === 'Escape' || ((code === 8 || event.key === 'Backspace') && !target.value)) {
+      if (code === 27 || key === 'Escape' || ((code === 8 || key === 'Backspace') && !target.value)) {
         target.blur();
         event.preventDefault();
         return;
@@ -219,7 +220,7 @@
       return;
     }
 
-    if (code === 8 || code === 27 || event.key === 'Escape' || event.key === 'Backspace') {
+    if (code === 8 || code === 27 || key === 'Escape' || key === 'Backspace') {
       if ($('#player-stage').classList.contains('hud-visible')) {
         $('#player-stage').classList.remove('hud-visible');
         const firstCard = $('#channel-grid').querySelector('.channel-card');
@@ -236,15 +237,15 @@
     }
     const active = document.activeElement;
     const inPlayer = active === $('#player-stage') || (active && active.closest && active.closest('#player-stage'));
-    if (code === 38 || event.key === 'ArrowUp') { event.preventDefault(); if (inPlayer) changeChannel(-1); else moveFocus('up'); return; }
-    if (code === 40 || event.key === 'ArrowDown') { event.preventDefault(); if (inPlayer) changeChannel(1); else moveFocus('down'); return; }
-    if (code === 37 || event.key === 'ArrowLeft') { event.preventDefault(); moveFocus('left'); return; }
-    if (code === 39 || event.key === 'ArrowRight') { event.preventDefault(); moveFocus('right'); return; }
-    if (code === 13 || event.key === 'Enter') {
+    if (code === 38 || key === 'ArrowUp') { event.preventDefault(); if (inPlayer) changeChannel(-1); else moveFocus('up'); return; }
+    if (code === 40 || key === 'ArrowDown') { event.preventDefault(); if (inPlayer) changeChannel(1); else moveFocus('down'); return; }
+    if (code === 37 || key === 'ArrowLeft') { event.preventDefault(); moveFocus('left'); return; }
+    if (code === 39 || key === 'ArrowRight') { event.preventDefault(); moveFocus('right'); return; }
+    if (code === 13 || key === 'Enter') {
       if (document.activeElement === $('#player-stage')) { togglePlay(); event.preventDefault(); }
       return;
     }
-    if ([415, 463, 19, 32].includes(code) || event.key === ' ' || event.key.toLowerCase() === 'k') { event.preventDefault(); togglePlay(); return; }
+    if ([415, 463, 19, 32].includes(code) || key === ' ' || key.toLowerCase() === 'k') { event.preventDefault(); togglePlay(); return; }
     if (code === 413) { event.preventDefault(); stopPlayback(); return; }
     if (code === 427) { event.preventDefault(); changeChannel(1); return; }
     if (code === 428) { event.preventDefault(); changeChannel(-1); return; }
