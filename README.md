@@ -7,8 +7,9 @@ A hosted HTML/CSS/JavaScript port of IPTV's live TV interface for VIDAA. The cur
 - 68 bundled live channels, grouped into General, News, Sports, Kids and Islamic.
 - Live TV and Movies & Series views. The Movies & Series view reads VOD groups from an imported M3U playlist; it does not connect to the Android MovieBox catalogue.
 - VIDAA remote navigation for arrows, OK, Back, play/pause, stop, red favorite, and channel up/down keys.
-- HTML5 playback controls for play/pause, mute, volume, fullscreen and external subtitle tracks provided by the playlist.
+- HTML5 playback controls for play/pause, seek on finite-duration VOD, playback speed, mute, volume, fullscreen and external subtitle tracks provided by the playlist.
 - Channel search, group filters, logos, favorites and last-channel memory.
+- Local VOD resume position and a Continue Watching filter, when browser storage is available.
 - Import an M3U URL or select an M3U file from USB if the TV's file picker exposes the USB drive. A URL must allow browser access (CORS).
 - English interface with the Android app's cyan, indigo and purple styling.
 
@@ -32,6 +33,8 @@ To test from a TV, host this repository over HTTPS, open the TV browser, enter `
 
 Playback uses the VIDAA TV's HTML5 media engine. HLS, codec, subtitle and fullscreen support depend on the TV model and firmware. The app uses direct playlist URLs and does not add credentials, evade access controls, or bypass DRM. Use only playlists and streams you are authorized to access.
 
-## Not ported yet
+## Android feature parity still in progress
 
-The Android MovieBox catalogue/resolver, live recording, scheduled recording, downloads/export, playlist account login, cloud sync, Android update installer and detailed settings are not part of this VIDAA version. Some rely on Android services or media APIs that VIDAA's web framework does not provide consistently; they need separate VIDAA-compatible implementations and testing on a real target TV.
+The current branch is a baseline port, not a full feature match. The Android MovieBox catalogue/resolver and its signed temporary source flow, live HLS recording and scheduling, downloads/export, Xtream account login, automatic signed feed refresh, cloud sync, Android update installer, data usage dashboard, diagnostics, channel reordering and detailed settings are not yet implemented here. Some require a trusted server component or APIs that VIDAA's browser may not expose. They need VIDAA-specific designs and verification before this can be called complete.
+
+Playback speed, VOD seeking and resume work only if that TV's HTML5 media engine supports them for the selected source. Audio track selection and per-resolution switching are not exposed consistently by VIDAA browsers. No claim of support across every VIDAA generation is possible without a compatibility matrix and real-device checks; browser and codec capabilities differ by model and firmware.
