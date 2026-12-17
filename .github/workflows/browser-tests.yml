@@ -1,0 +1,19 @@
+name: Browser integration tests
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.51.1 hls.js@1.5.18
+      - run: ffmpeg -version && google-chrome --version
+      - run: node tests/browser.cjs
