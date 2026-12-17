@@ -36,9 +36,9 @@ jobs:
           zip -9 "dist/$archive" index.html styles.css app.js channels.m3u README.md update.js version.json feeds.js server.js channel-backups.tsv catalog.example.json
           (cd dist && sha256sum "$archive" > "$archive.sha256")
           cat > /tmp/vidaa-release-notes.md <<'NOTES'
-          VIDAA IPTV preview with remote navigation, live channel backup playback, movies and series catalog, signed feed refresh, favorites, resume, English/Roman Urdu navigation, settings, playlists and automatic updates.
+          Build 11 removes live recording and scheduling, fixes overlapping poster rows and supports direct MP4/WebM downloads up to 64 MB in compatible browsers. VIDAA IPTV preview with remote navigation, live channel backup playback, movies and series catalog, signed feed refresh, favorites, resume, English/Roman Urdu navigation, settings, playlists and automatic updates.
 
-          The optional Node/FFmpeg LAN companion supports signed feed verification, recording, downloads and sync. Install from a stable hosted URL. See README for setup and remaining device-dependent limitations.
+          The optional Node/FFmpeg LAN companion supports signed feed verification, downloads and sync. Install from a stable hosted URL. See README for setup and remaining device-dependent limitations.
 
           This is a preview: the proprietary Android MovieBox and Tamasha dynamic resolvers are not ported, and actual VIDAA hardware compatibility is unverified.
           NOTES
