@@ -34,7 +34,7 @@ await page.locator('.channel-card').first().focus();
 for(let i=0;i<4;i++)await page.keyboard.press('ArrowDown');
 assert.equal(await page.evaluate(()=>document.activeElement.dataset.index),'24');
 assert(await page.locator('#channel-grid').evaluate(g=>g.scrollTop>0));
-await page.locator('.channel-card').first().click();await page.locator('#detail-play').click();await click('Play episode');
+await card('Mitti De Baway').click();await page.locator('#episode-list button').first().click();assert((await page.locator('#provider-frame').getAttribute('src')).includes('youtube.com/embed/'));await page.locator('#embed-close').click();await page.locator('#detail-back').click();await card('Blade Runner 2099').click();await page.locator('#detail-play').click();await click('Play episode');
 assert.match(await page.locator('#provider-frame').getAttribute('src'),/embed\/tv\/\d+\/1\/1/);
 await page.locator('#embed-close').click();await page.locator('#detail-back').click();
 await click('Movies');await card('No Way Home').click();await page.locator('#detail-play').click();
