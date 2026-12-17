@@ -1,4 +1,4 @@
-# IPTV for VIDAA TV — 0.2.2 preview
+# IPTV for VIDAA TV — 0.2.3 preview
 
 A responsive, remote-controlled HTML5 app port of the IPTV Android project. It uses ES5 JavaScript and XHR for broad browser compatibility. The HTML5 media engine and firmware still determine which streams and features work; no actual VIDAA model has been tested yet.
 
@@ -46,3 +46,7 @@ Run `npm install --no-save --ignore-scripts playwright@1.51.1 hls.js@1.5.18` and
 Configure **Settings → Channel sources → Live provider resolver URL** with an authorized endpoint template such as `https://provider.example/resolve/{id}`. The response is JSON with `sources` (each with URL, optional height and format: hls) and optional English subtitle URL. A movie/episode resolver can return the same schema. A failed expired source is resolved again once, keeping the last watch position. Recording starts with the source currently playing. Fresh signed catalogue links are considered before bundled sources. No proprietary login credentials, spoofing, or DRM bypass are included.
 
 Run `node tests/live-smoke.cjs` after installing the test dependencies to observe current bundled channel endpoint responses and AAN playback from the executing network. A media response does not prove sustained playback; region, authorization and CORS constraints still apply.
+
+### Bundled logos and movie index
+
+The channel list has browser-compatible logo URLs from the verified IPTV catalogue. Available logos from IPTV-Releases are embedded as PNGs so that they work without fetching images from that service. Remaining logos use the signed catalogue URLs and fall back to channel initials if unreachable. The verified movie index is displayed as title/year metadata, not playable content; entries without a playback route are explicitly marked Source not connected. An authorized movie resolver template or JSON catalog provides playback. Official Mitti De Baway episode metadata has an offline snapshot and is refreshed through the signed feed.
