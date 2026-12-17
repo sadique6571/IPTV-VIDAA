@@ -88,3 +88,32 @@ button:focus,input:focus,select:focus,[tabindex]:focus{outline:2px solid #55f3f5
 .provider-bar strong{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:980px){.topbar nav button[data-view]{min-width:0}.vod .channel-name{font-size:14px}}
 @media(max-width:700px){.workspace:not(.vod) .categories{flex-wrap:nowrap}.vod .channel-grid,.vod.vod-detail .channel-grid{grid-auto-rows:215px}}
+
+/* Portrait artwork uses the card width, independent of viewport height. */
+.vod .channel-grid,.vod.vod-detail .channel-grid{grid-auto-rows:auto;align-items:start;gap:12px}
+.vod .channel-card{height:auto;display:block}
+.vod .channel-logo,.vod.vod-detail .channel-logo{display:block;height:0;min-height:0;padding-top:146%;line-height:normal;font-size:0}
+.vod .channel-logo img{object-fit:contain;object-position:center;background:#0b1428}
+.vod .channel-logo .initials{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px}
+.vod .channel-name{height:54px;padding:8px 10px;font-size:clamp(14px,.93vw,18px)}
+.vod.vod-detail .channel-name{font-size:15px}
+.vod.vod-detail .browse{width:40%;max-width:750px}
+.vod.vod-detail .details{min-height:0;max-height:51%;padding:12px;overflow:auto;flex:0 1 auto}
+.vod.vod-detail .details>div:last-child{flex:1;min-width:0}
+.vod .details h2,.vod .details p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0 0 5px}
+.vod .details #detail-poster img{width:86px;height:128px;border-radius:8px}
+.vod #detail-actions{display:flex;flex-wrap:wrap;gap:5px;padding:3px}
+.vod #detail-actions button{margin:0;padding:7px 10px}
+#episode-list:not(:empty){display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin-top:7px;padding:5px;overflow-y:auto;max-height:103px;scroll-padding:5px;scrollbar-width:thin;scrollbar-color:#7282ba transparent}
+#episode-list button{min-width:0;margin:0;height:42px;padding:2px;font-weight:600;border-radius:9px;line-height:1.05}
+#episode-list button small{display:block;font-size:11px;margin-top:2px}
+#episode-list button[aria-current=true]{background:linear-gradient(110deg,#23e1e2,#a3abff);color:#081633}
+#provider-direct{margin:auto;display:flex;flex-direction:column;gap:18px;text-align:center;align-items:center;padding:12px}
+#provider-direct a{color:#95edff;font-size:15px}
+#provider-direct a:first-child{background:linear-gradient(105deg,#21dedf,#a5adff);padding:14px 24px;border-radius:12px;color:#09172b;text-decoration:none;font-weight:bold}
+#provider-direct a:focus{outline:3px solid cyan;outline-offset:4px}
+.vod .player-stage.preview .player-hud,.vod .player-stage.preview #player-placeholder strong{display:none}
+.vod .player-stage.preview{background:radial-gradient(ellipse at top,#20375b,transparent 80%),#080f20}
+.vod .player-stage.preview #player-placeholder{top:45%}
+@media(max-width:1150px){.vod.vod-detail .channel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vod .details #detail-poster{display:none}}
+@media(max-width:700px){.vod.vod-detail .browse{width:100%}.vod.vod-detail .details{max-height:60%;padding:6px}.vod #episode-list:not(:empty){grid-template-columns:repeat(4,minmax(0,1fr))}.vod .details p{display:none}.vod .details h2{font-size:15px}.vod #detail-actions button{font-size:11px;padding:6px}.provider-bar strong{max-width:45%}}

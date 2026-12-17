@@ -60,3 +60,6 @@ The Android movie feed supplies the default movie embed and web resolver. MovieB
 
 ### Build 9
 Home shows Mitti De Baway, up to 24 releases and up to 22 separate picks from the Android discovery snapshot. The snapshot checks Pakistan subscription offers for Hindi audio or known Hindi originals. TV Shows also includes 52 Pakistani series from Android. Episode counts reflect the snapshot. The full movie ID index is searchable, and an index match does not guarantee playback or Hindi audio. The web resolver may return no media. Sanwal Yaar Piya episodes 27 and 28 also have broadcaster video fallback links.
+
+### Build 10
+Portrait cards contain the whole image. Episode buttons scroll separately from title and actions. Changing titles closes the previous player. VidQueen links open directly by user choice in a new tab or the current one, since this provider rejects the sandboxed frame. Other embeds remain sandboxed. Direct links do not guarantee provider availability, subtitles or native playback controls.
