@@ -1,4 +1,4 @@
-# IPTV for VIDAA TV — 0.2.1 preview
+# IPTV for VIDAA TV — 0.2.2 preview
 
 A responsive, remote-controlled HTML5 app port of the IPTV Android project. It uses ES5 JavaScript and XHR for broad browser compatibility. The HTML5 media engine and firmware still determine which streams and features work; no actual VIDAA model has been tested yet.
 
@@ -40,3 +40,9 @@ The port is not yet equivalent to every Android capability. MovieBox proprietary
 ### Browser regression tests
 
 Run `npm install --no-save --ignore-scripts playwright@1.51.1 hls.js@1.5.18` and `node tests/browser.cjs` with Chrome and FFmpeg installed. The suite uses generated, authorized test video, not third-party streaming accounts. Chromium uses the pinned HLS.js fallback when native HLS is not reported; fallback requires access to jsDelivr and compatible CORS headers. Companion recordings use MP4 remux where compatible, retaining TS otherwise. Actual VIDAA hardware, codecs, and live provider availability remain separate tests.
+
+### Authorized dynamic sources
+
+Configure **Settings → Channel sources → Live provider resolver URL** with an authorized endpoint template such as `https://provider.example/resolve/{id}`. The response is JSON with `sources` (each with URL, optional height and format: hls) and optional English subtitle URL. A movie/episode resolver can return the same schema. A failed expired source is resolved again once, keeping the last watch position. Recording starts with the source currently playing. Fresh signed catalogue links are considered before bundled sources. No proprietary login credentials, spoofing, or DRM bypass are included.
+
+Run `node tests/live-smoke.cjs` after installing the test dependencies to observe current bundled channel endpoint responses and AAN playback from the executing network. A media response does not prove sustained playback; region, authorization and CORS constraints still apply.
