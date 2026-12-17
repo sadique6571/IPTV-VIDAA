@@ -20,3 +20,5 @@ jobs:
           if ! command -v google-chrome >/dev/null; then npx playwright install --with-deps chromium; fi
           ffmpeg -version
       - run: node tests/browser.cjs
+      - name: Observe existing live sources (network dependent)
+        run: node tests/live-smoke.cjs
