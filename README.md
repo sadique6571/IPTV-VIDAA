@@ -57,3 +57,6 @@ The Home screen uses the Android project’s curated JustWatch discovery snapsho
 
 ### Build 8
 The Android movie feed supplies the default movie embed and web resolver. MovieBox web resolution needs a mapped subject ID and a browser-accessible endpoint. The TV route uses the provider's TV path with manually entered season and episode numbers. Numbers are not a verified episode listing. The official Green TV episode list opens YouTube embeds. Use Open in browser if the provider blocks frames. Third-party servers can limit embedding, language, region and playback. The TV app sends selected IDs to the provider on playback. Local ZIP installations must replace the files served by the local web server before the same-origin updater can see a new version.
+
+### Build 9
+Home shows Mitti De Baway, up to 24 releases and up to 22 separate picks from the Android discovery snapshot. The snapshot checks Pakistan subscription offers for Hindi audio or known Hindi originals. TV Shows also includes 52 Pakistani series from Android. Episode counts reflect the snapshot. The full movie ID index is searchable, and an index match does not guarantee playback or Hindi audio. The web resolver may return no media. Sanwal Yaar Piya episodes 27 and 28 also have broadcaster video fallback links.

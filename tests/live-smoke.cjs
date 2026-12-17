@@ -33,3 +33,11 @@ await page.locator('#settings').click();await page.getByRole('button',{name:'Cha
  for(const frame of page.frames().slice(1))console.log('PROVIDER FRAME',new URL(frame.url()).hostname,await frame.locator('video').count());
  }catch(e){console.log('Observation unavailable',e.name);}finally{if(browser)await browser.close();}
 })();
+(async()=>{
+ for(const [subjectId,ep] of [['3289215556452239184',28],['4646055293233816640',26]]){
+ try{
+ const r=await fetch('https://vidiomoviebox.xyz/wefeed-h5api-bff/subject/play?subjectId='+subjectId+'&se=1&ep='+ep,{signal:AbortSignal.timeout(8000)});
+ console.log('PUBLIC CHECK drama episode',ep,r.status,(await r.json()).data?.streams?.length||0);
+ }catch(e){console.log('PUBLIC CHECK drama',e.name);}
+ }
+})();
