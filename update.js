@@ -13,7 +13,7 @@
     if (!pending || reloading) return;
     var active = document.activeElement;
     var editing = active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName);
-    if ((video.hasAttribute('src') && !video.ended) || editing || !document.getElementById('playlist-panel').hidden) {
+    if ((window.IPTVBusy && window.IPTVBusy()) || (video.hasAttribute('src') && !video.ended) || editing || !document.getElementById('playlist-panel').hidden) {
       show('Update ' + pending.version + ' ready · applies after playback or editing');
       return;
     }

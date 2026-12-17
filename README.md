@@ -1,47 +1,38 @@
-# IPTV for VIDAA TV
+# IPTV for VIDAA TV — 0.2.0 preview
 
-A hosted HTML/CSS/JavaScript port of IPTV's live TV interface for VIDAA. The current app includes the Android repository's built-in live-channel M3U and can load a user's own M3U file or URL.
+A responsive, remote-controlled HTML5 app port of the IPTV Android project. It uses ES5 JavaScript and XHR for broad browser compatibility. The HTML5 media engine and firmware still determine which streams and features work; no actual VIDAA model has been tested yet.
 
-## Features in this port
+## Install once and update automatically
 
-- 68 bundled live channels, grouped into General, News, Sports, Kids and Islamic.
-- Live TV and Movies & Series views. The Movies & Series view reads VOD groups from an imported M3U playlist; it does not connect to the Android MovieBox catalogue.
-- VIDAA remote navigation for arrows, OK, Back, play/pause, stop, red favorite, and channel up/down keys.
-- HTML5 playback controls for play/pause, seek on finite-duration VOD, playback speed, mute, volume, fullscreen and external subtitle tracks provided by the playlist.
-- Channel search, group filters, logos, favorites and last-channel memory.
-- Local VOD resume position and a Continue Watching filter, when browser storage is available.
-- A footer capability readout reports the detected browser engine, HLS declaration and Media Source Extensions availability to help identify model-specific playback limits.
-- Import an M3U URL or select an M3U file from USB if the TV's file picker exposes the USB drive. A URL must allow browser access (CORS).
-- English interface with the Android app's cyan, indigo and purple styling.
+Enable GitHub Pages under repository Settings → Pages → Deploy from a branch → `main` → `/(root)`. Wait for publication. URL: `https://sadique6571.github.io/IPTV-VIDAA/`. Open the TV browser first and verify this URL opens. Where supported, enter `hisense://debug`, add app name IPTV, the URL, 1080p (or 720p on HD models), and Install. On a newer TV with activated VIDAA DevKit, register the same URL using the DevKit pairing flow. These are developer installation methods; model/firmware restrictions can prevent installation. No TV firmware update or APK is needed. USB import is for M3U/JSON files if the file picker exposes USB, not app installation.
 
-## How to run
+The app checks `version.json` at startup and every 30 minutes; new builds are applied when playback, recording, downloads and editing are idle. The host must expose the new files at the registered URL. GitHub Pages updates from `main`; turn on Pages once before using it. Favorites and progress remain on the same browser origin. App updates are separate from signed channel and movie route refreshes.
 
-Serve this folder over HTTP or HTTPS. Opening `index.html` directly with `file://` will not load the bundled M3U in browsers that restrict local fetches.
+## Features
 
-```sh
-python3 -m http.server 8080
+- Live TV and Movies & Series, lists/cards, search, favorites, recent, channel number entry, categories and channel ordering; Islamic channels only in their own category when viewing All.
+- Bundled channel M3U, original backup sources, signed channel catalog, alternative routes and signed movie route refresh. Native HTML5 player uses direct browser-compatible HTTP(S) URLs, tries backups, and shows playback status. The preferred resolution applies to explicit quality sources; native adaptive playback is firmware-controlled. Time-shift is limited to the media engine's seekable window. VOD resume, seek, previous/next and auto-next episode, audio track selection and English captions when exposed. SRT is converted to WebVTT when the caption server permits access.
+- Multiple M3U playlists, URL/file import, refresh and removal. Xtream login supports a provider's HTTPS M3U endpoint; credentials are not saved for Xtream sessions. Sources must allow browser access where cross-origin requests are required. HTTP streams can be blocked by HTTPS mixed-content rules.
+- Authorized movie/series JSON catalog import with posters, sources, resolutions, episodes and English captions; see `catalog.example.json`. Catalog items and episodes may include a `resolver` URL that returns JSON `{ "sources": [{ "url": "...", "height": 720 }], "english": "..." }` at playback time, for an authorized provider with temporary media links. The real Android MovieBox proprietary authentication and playback resolver is not ported. It requires a supported authorized provider interface. No expiring test links or client credentials are embedded. The signed movie route feed applies by matching provider/subject ID and season/episode; it is not a title catalog. Mitti De Baway uses signed public episode metadata when available and opens official YouTube watch pages (not a standalone built-in direct video player).
+- English and Roman Urdu navigation labels; core detailed settings remain English. Picture/aspect, gradient, data-saver preference, low-RAM list limit, resume, history, diagnostics and local backup. Usage counter measures app HTTP response text only, not native video bytes. Sync uses the optional paired LAN companion.
+- Recording inside the player turns Record into Stop and saves locally via MediaRecorder where supported. Local recording is memory-limited (128 MB) and requires a supported capture API and sufficient IndexedDB storage. For more reliable HD recording, downloads, renaming and export, use the companion below. Scheduling requires IPTV to remain open. Protected streams cannot be recorded. Recorder files are MPEG-TS; export copies the saved file, it does not transcode to MP4.
+
+## Optional private LAN companion
+
+For older VIDAA media engines, signed feeds may not support browser Ed25519. The companion verifies the existing Android/PC public signatures using Node crypto, caches the last valid feed, and provides same-origin responses. It also uses FFmpeg to record/download compatible direct streams with stream copy, retries alternate sources when no complete data arrives, and saves recordings automatically on Stop. No third-party service or API keys are required. It does not proxy arbitrary playback requests or impersonate streaming services.
+
+Requirements: Node.js 20+ and FFmpeg on PATH. From the extracted release on a trusted PC, run:
+
+Linux/macOS:
 ```
+IPTV_HOST=0.0.0.0 node server.js
+```
+Windows PowerShell:
+```
+$env:IPTV_HOST='0.0.0.0'; node server.js
+```
+On the TV open `http://PC-LAN-IP:8080/` or register that URL in the developer installer. Enter the displayed temporary pairing key under Settings → Channel sources → Set up recording / sync companion. Keep the PC and TV on the same LAN; do not expose the port to the internet. Recordings/downloads are stored in `iptv-data` (or `IPTV_DATA_DIR`). Only one FFmpeg job can run at a time, limited to 3 hours / 4 GB. The companion checks the public IPTV-VIDAA repository on startup and every 30 minutes, stages the web files from one exact commit, and switches the active hosted build only after all assets are present. TV app updates are automatic at this URL too. Companion server executable changes still require updating/restarting the PC process. A GitHub Pages installation cannot access companion APIs across origins; use the companion URL for its features. The companion itself is optional but needed on TVs without capture/download APIs.
 
-Open `http://<server-ip>:8080` in a browser on the TV or another device on the same network.
+## Known limitations
 
-## VIDAA installation
-
-This is a hosted web app, not an Android APK. The official VIDAA guide documents developer testing by registering an HTTP/HTTPS app URL through `hisense://debug`; the TV downloads and opens the app from that URL. USB is not the documented way to install this app. A USB M3U file can be imported as a playlist where the TV file picker supports it. VIDAA store distribution requires developer onboarding and platform approval.
-
-To test from a TV, host this repository over HTTPS, open the TV browser, enter `hisense://debug`, and register the hosted app URL. The debug flow and supported media features vary by model/firmware. Check the VIDAA model and version before relying on a stream format or file picker feature.
-
-## Automatic app updates
-
-Register the stable hosted app URL once. The app checks `version.json` on launch and every 30 minutes and applies a newer build when playback and editing have ended. Use **Check for updates** in the footer to check immediately. Favorites, playlists and watch progress are stored on the same origin and remain intact on refresh.
-
-The host must serve the current release files together at that same URL. A downloaded ZIP served locally will not receive new files unless its server is updated. For each new release, increase the build number in `version.json` and the HTML meta tag, update the version label and asset query strings, then publish the complete folder (manifest last if copying files individually). No TV reinstall is needed for updates at the same hosted URL.
-
-## Media support
-
-Playback uses the VIDAA TV's HTML5 media engine. HLS, codec, subtitle and fullscreen support depend on the TV model and firmware. The app uses direct playlist URLs and does not add credentials, evade access controls, or bypass DRM. Use only playlists and streams you are authorized to access.
-
-## Android feature parity still in progress
-
-The current branch is a baseline port, not a full feature match. The Android MovieBox catalogue/resolver and its signed temporary source flow, live HLS recording and scheduling, downloads/export, Xtream account login, automatic signed feed refresh, cloud sync, Android-specific APK installer, data usage dashboard, diagnostics, channel reordering and detailed settings are not yet implemented here. Some require a trusted server component or APIs that VIDAA's browser may not expose. They need VIDAA-specific designs and verification before this can be called complete.
-
-Playback speed, VOD seeking and resume work only if that TV's HTML5 media engine supports them for the selected source. Audio track selection and per-resolution switching are not exposed consistently by VIDAA browsers. No claim of support across every VIDAA generation is possible without a compatibility matrix and real-device checks; browser and codec capabilities differ by model and firmware.
+The port is not yet equivalent to every Android capability. MovieBox proprietary resolver/Tamasha dynamic resolver, native platform network byte meter, Android keystore, exact one-hour HLS timeshift, unattended recording with TV off, encrypted account storage, official app-store distribution, MP4 remux, and full older Presto engine support are not available at present. Signed feeds are verified on compatible modern browsers or via the companion. The TV's HLS/DASH support, audio tracks, caption handling, storage, USB picker, TLS and launcher installation depend on firmware; real device validation is required. The bundled channels are source candidates, not a claim that each is currently playable.

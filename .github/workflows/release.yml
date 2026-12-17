@@ -33,13 +33,13 @@ jobs:
           fi
           mkdir -p dist
           archive="IPTV-VIDAA-$tag.zip"
-          zip -9 "dist/$archive" index.html styles.css app.js channels.m3u README.md update.js version.json
+          zip -9 "dist/$archive" index.html styles.css app.js channels.m3u README.md update.js version.json feeds.js server.js channel-backups.tsv catalog.example.json
           (cd dist && sha256sum "$archive" > "$archive.sha256")
           cat > /tmp/vidaa-release-notes.md <<'NOTES'
-          VIDAA web app preview with bundled live TV, M3U playlist import, VOD playback, remote navigation, favorites, subtitles, seeking and local resume.
+          VIDAA IPTV preview with remote navigation, live channel backup playback, movies and series catalog, signed feed refresh, favorites, resume, English/Roman Urdu navigation, settings, playlists and automatic updates.
 
-          Automatic app updates: check on launch and every 30 minutes, apply when playback has stopped, and check manually from the footer. Host the latest complete release at the same HTTP/HTTPS URL to receive updates without reinstalling.
+          The optional Node/FFmpeg LAN companion supports signed feed verification, recording, downloads and sync. Install from a stable hosted URL. See README for setup and remaining device-dependent limitations.
 
-          This is not a USB-installable APK. Real VIDAA hardware compatibility has not been verified. Android MovieBox, recording, downloads, Xtream login, signed feed refresh and sync remain unported.
+          This is a preview: the proprietary Android MovieBox and Tamasha dynamic resolvers are not ported, and actual VIDAA hardware compatibility is unverified.
           NOTES
           gh release create "$tag" "dist/$archive" "dist/$archive.sha256" --target "$RELEASE_SHA" --title "IPTV VIDAA $version" --prerelease --notes-file /tmp/vidaa-release-notes.md
