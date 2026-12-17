@@ -1,0 +1,22 @@
+name: Browser integration tests
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.51.1 hls.js@1.5.18
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - run: |
+          if ! command -v google-chrome >/dev/null; then npx playwright install --with-deps chromium; fi
+          ffmpeg -version
+      - run: node tests/browser.cjs
