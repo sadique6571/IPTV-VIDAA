@@ -1,4 +1,4 @@
-# IPTV for VIDAA TV — 0.2.3 preview
+# IPTV for VIDAA TV — 0.2.4 preview
 
 A responsive, remote-controlled HTML5 app port of the IPTV Android project. It uses ES5 JavaScript and XHR for broad browser compatibility. The HTML5 media engine and firmware still determine which streams and features work; no actual VIDAA model has been tested yet.
 
@@ -50,3 +50,7 @@ Run `node tests/live-smoke.cjs` after installing the test dependencies to observ
 ### Bundled logos and movie index
 
 The channel list has browser-compatible logo URLs from the verified IPTV catalogue. Available logos from IPTV-Releases are embedded as PNGs so that they work without fetching images from that service. Remaining logos use the signed catalogue URLs and fall back to channel initials if unreachable. The verified movie index is displayed as title/year metadata, not playable content; entries without a playback route are explicitly marked Source not connected. An authorized movie resolver template or JSON catalog provides playback. Official Mitti De Baway episode metadata has an offline snapshot and is refreshed through the signed feed.
+
+### TV layout and provider adapters
+
+The Home screen uses the Android project’s curated JustWatch discovery snapshot with genuine title/poster metadata and six TV columns. This is discovery metadata, not a streaming entitlement. MovieBox-compatible authorized JSON catalogs can specify provider moviebox, providerId/subject ID, metadataId (TMDB), sources, seasons and episodes. Settings → Channel sources → Movie & series catalog URL accepts the authorized catalog URL, MovieBox resolver template {id} (optional {season}, {episode}), and a VidQueen-compatible authorized HTTPS embed template {tmdb} or {id} (optional {type}, {season}, {episode}). The embedded backup keeps the provider’s own controls and does not expose native CC, quality, download or recording; it runs in a restricted frame and may be blocked by the provider. No private provider login, credentials, or restriction bypass is included. Generated test media validates both adapter paths, not real provider access.
