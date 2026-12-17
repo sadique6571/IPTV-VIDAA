@@ -10,7 +10,7 @@ const server=http.createServer((req,res)=>{const p=new URL(req.url,origin).pathn
 const child=spawn(process.execPath,['server.js'],{env:{...process.env,PORT:'18180',IPTV_PAIRING_KEY:key,IPTV_DATA_DIR:path.join(dir,'data')},stdio:'inherit'});
 (async()=>{let browser;try{
 await new Promise(r=>server.listen(18181,'127.0.0.1',r));await until(async()=>{try{return (await api('status')).ffmpeg;}catch{return false;}});
-browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--autoplay-policy=no-user-gesture-required']});
+browser=await chromium.launch({...(fs.existsSync('/usr/bin/google-chrome')?{channel:'chrome'}:{}),headless:true,args:['--no-sandbox','--autoplay-policy=no-user-gesture-required']});
 const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.route('**/*',r=>{const u=r.request().url();if(u.startsWith(origin))return r.continue();if(u.includes('cdn.jsdelivr.net/npm/hls.js@'))return r.fulfill({path:path.join(path.dirname(require.resolve('hls.js')),'hls.min.js'),contentType:'application/javascript'});return r.abort();});
 const btn=n=>page.getByRole('button',{name:n,exact:true}),card=n=>page.locator('.channel-card').filter({hasText:n}).first(),click=async n=>btn(n).click(),back=async()=>{for(let i=0;i<5&&await page.locator('#playlist-panel').isVisible();i++)await page.locator('#dialog-back').click();};

@@ -15,5 +15,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save --ignore-scripts playwright@1.51.1 hls.js@1.5.18
-      - run: ffmpeg -version && google-chrome --version
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - run: |
+          if ! command -v google-chrome >/dev/null; then npx playwright install --with-deps chromium; fi
+          ffmpeg -version
       - run: node tests/browser.cjs
